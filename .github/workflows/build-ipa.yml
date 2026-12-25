@@ -1,0 +1,37 @@
+name: Build Calculator IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile SwiftUI app for iOS ARM64
+        run: |
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          mkdir -p Payload/Calculator.app
+          xcrun --sdk iphoneos swiftc \
+            -parse-as-library \
+            -O \
+            -sdk "$SDK_PATH" \
+            -target arm64-apple-ios16.0 \
+            CalcApp.swift \
+            -o Payload/Calculator.app/Calculator
+          cp info.plist Payload/Calculator.app/Info.plist
+
+      - name: Package IPA
+        run: |
+          zip -r Calculator.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Calculator-ipa
+          path: Calculator.ipa
